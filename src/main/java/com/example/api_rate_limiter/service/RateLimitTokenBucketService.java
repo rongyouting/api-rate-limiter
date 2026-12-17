@@ -3,6 +3,9 @@ package com.example.api_rate_limiter.service;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import org.springframework.stereotype.Service;
+
+@Service
 public class RateLimitTokenBucketService {
     private static final long REFILL_INTERVAL_NANOSEC = 6_000_000_000L;
     private static final int MAX_TOKEN_CAPACITY = 10;
