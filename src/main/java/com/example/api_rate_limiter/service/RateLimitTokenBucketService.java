@@ -5,6 +5,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public class RateLimitTokenBucketService {
     private static final long REFILL_INTERVAL_NANOSEC = 6_000_000_000L;
+    private static final int MAX_TOKEN_CAPACITY = 10;
 
     private final ConcurrentHashMap<String, RateLimitTokenBucket> tokenMap = new ConcurrentHashMap<>();
 
@@ -15,7 +16,12 @@ public class RateLimitTokenBucketService {
         tokenMap.compute(ipAddress, (key, value) -> {
             if (value == null) {
                 canConsume.set(true);
-                return new RateLimitTokenBucket(10, 10, System.nanoTime());
+                // Create a new record for the ip, with full token
+                return new RateLimitTokenBucket(
+                    MAX_TOKEN_CAPACITY,
+                    MAX_TOKEN_CAPACITY,
+                    System.nanoTime()
+                );
             } else {
                 // Refill first before try to consume token
                 value = refill(value);
@@ -35,16 +41,22 @@ public class RateLimitTokenBucketService {
 
     // Refill token
     private RateLimitTokenBucket refill(RateLimitTokenBucket value) {
-        if (value.availableToken() < 10) {
+        if (value.availableToken() < MAX_TOKEN_CAPACITY) {
             long elapsedTime = System.nanoTime() - value.lastRefillTime();
             if (elapsedTime >= REFILL_INTERVAL_NANOSEC) {
-                int refillToken = Math.toIntExact(elapsedTime / (REFILL_INTERVAL_NANOSEC));
-                long completedIntervals = refillToken * 6;
+                int refillTokens = Math.toIntExact(elapsedTime / (REFILL_INTERVAL_NANOSEC));
+                long completedIntervals = refillTokens * REFILL_INTERVAL_NANOSEC;
 
-                return new RateLimitTokenBucket(value.availableToken() + refillToken >= 10 ? 10 : value.availableToken() + refillToken, 10, value.lastRefillTime() + completedIntervals);
+                return new RateLimitTokenBucket(
+                    value.availableToken() + refillTokens >= MAX_TOKEN_CAPACITY
+                        ? MAX_TOKEN_CAPACITY
+                        : value.availableToken() + refillTokens,
+                    MAX_TOKEN_CAPACITY,
+                    value.lastRefillTime() + completedIntervals
+                );
             }
         }
 
-        return new RateLimitTokenBucket(value.availableToken(), value.maxTokenCapacity(), value.lastRefillTime());
+        return value;
     }
 }
