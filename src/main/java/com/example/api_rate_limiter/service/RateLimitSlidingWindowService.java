@@ -59,17 +59,25 @@ public class RateLimitSlidingWindowService {
     private RateLimitSlidingWindow slideWindow(RateLimitSlidingWindow value) {
         long currentTime = System.nanoTime();
 
-        Iterator<Long> iterator = value.timeStamps().iterator();
+        // Iterator<Long> iterator = value.timeStamps().iterator();
 
-        while (iterator.hasNext()) {
-            Long current = iterator.next();
-            System.out.println(current);
+        // while (iterator.hasNext()) {
+        //     Long current = iterator.next();
+        //     System.out.println(current);
 
-            if ((currentTime - current) >= value.timeWindow()) {
-                System.out.println("Item removed");
-                iterator.remove();
-            }
+        //     if ((currentTime - current) >= value.timeWindow()) {
+        //         System.out.println("Item removed");
+        //         iterator.remove();
+        //     }
+        // }
+
+
+        while (!value.timeStamps().isEmpty() && (currentTime - value.timeStamps().peek() >= value.timeWindow())) {
+            System.out.println(value.timeStamps().peek());
+            System.out.println("Item removed");
+            value.timeStamps().poll();
         }
+
 
         // for (Long item : value.timeStamps()) {
         //     System.out.println(item);
